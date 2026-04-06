@@ -1,0 +1,62 @@
+// schema.prisma — Define la estructura de la base de datos.
+// Prisma lee este archivo y genera el cliente TypeScript/JS para hacer queries.
+// Cada vez que cambies este archivo necesitas correr "npx prisma migrate dev".
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // La URL de conexión viene de la variable de entorno DATABASE_URL.
+  // Nunca hardcodees credenciales en este archivo — solo en .env (que va en .gitignore).
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enum para el estado del ticket.
+// Usamos un enum en lugar de un String libre para garantizar valores válidos.
+// Si alguien intenta guardar "ABIERTO" en lugar de "OPEN", Prisma lo rechaza.
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  CLOSED
+}
+
+// Enum para la prioridad del ticket.
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+// Modelo User — representa a cada alumno del taller.
+// El docente crea estos usuarios con el seed, los alumnos NO se registran solos.
+model User {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique  // @unique garantiza que no haya dos usuarios con el mismo email
+  password  String            // Guardamos el hash de bcrypt, NUNCA la contraseña en texto plano
+  createdAt DateTime @default(now())
+
+  // Relación uno-a-muchos: un usuario puede tener muchos tickets.
+  // "tickets" es un campo virtual — no existe en la tabla, Prisma lo resuelve con JOINs.
+  tickets   Ticket[]
+}
+
+// Modelo Ticket — el corazón del sistema.
+// Cada ticket pertenece a un único usuario (userId).
+model Ticket {
+  id          Int          @id @default(autoincrement())
+  title       String
+  description String
+  status      TicketStatus @default(OPEN)     // Por defecto, un ticket nuevo siempre está abierto
+  priority    Priority     @default(MEDIUM)   // Prioridad media por defecto
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt         // @updatedAt se actualiza automáticamente en cada UPDATE
+
+  // Relación con User: cada ticket tiene un userId (clave foránea).
+  // Esta es la clave de seguridad: siempre filtramos tickets por userId en los queries.
+  userId      Int
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // onDelete: Cascade — si se borra el usuario, se borran también sus tickets automáticamente
+}

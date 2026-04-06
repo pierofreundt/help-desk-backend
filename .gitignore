@@ -1,0 +1,24 @@
+# Variables de entorno — NUNCA subir a Git
+.env
+.env.local
+.env.production
+
+# Dependencias de Node
+node_modules/
+
+# Archivos generados por Prisma (se regeneran con prisma generate)
+# Nota: NO ignores prisma/schema.prisma — ese si va al repo
+prisma/migrations/*.sql.bak
+
+# Logs
+*.log
+npm-debug.log*
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.swp
